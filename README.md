@@ -115,8 +115,8 @@ py -3.12 -m venv .venv
 
 ## 发布前检查
 
-- [ ] 确认许可证（建议 Apache-2.0；需版权主体确认）
+- [ ] 确认版权主体与许可证（当前 Apache-2.0，Copyright 2026 APsystems；如有正式法人主体名请替换）
+- [ ] 品牌图标授权后放入 `custom_components/aps_housestorage/brand/icon.png`，并移除 CI 中的 `ignore: brands`
 - [ ] 如进入 HACS 默认商店，向 `hacs/default` 提交 PR
-- [ ] 如需品牌图标，向 `home-assistant/brands` 提交 PR
-- [ ] 使用 APsystems 商标/Logo 前取得授权
+- [ ] 如需品牌图标托管，向 `home-assistant/brands` 提交 PR
 - [ ] 对外发布内部协议文档前完成公司审批
