@@ -1,0 +1,196 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "连接 APS HouseStorage",
+        "description": "输入 APS 通信板的局域网地址。接口为无认证 HTTP，请勿暴露到公网。",
+        "data": {
+          "host": "主机",
+          "port": "端口",
+          "scan_interval": "轮询间隔（秒）"
+        }
+      },
+      "reconfigure": {
+        "title": "重新配置 APS HouseStorage",
+        "description": "修改通信板地址，设备序列号必须保持不变。",
+        "data": {
+          "host": "主机",
+          "port": "端口",
+          "scan_interval": "轮询间隔（秒）"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "无法连接通信板，请检查 IP 与端口。",
+      "invalid_response": "端点有应答，但不符合受支持的本地 HTTP 契约。",
+      "unsupported_device": "固件未提供 /systemstatus，请升级到启用 HA 的固件。",
+      "wrong_device": "该地址返回了不同的设备序列号。",
+      "unknown": "校验通信板时发生未知错误。"
+    },
+    "abort": {
+      "already_configured": "该通信板已配置。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "APS HouseStorage 选项",
+        "data": {
+          "scan_interval": "轮询间隔（秒）",
+          "alarmdetail": "轮询原始告警字",
+          "alarmdetail_interval": "原始告警字间隔（秒）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bat_soc": {"name": "电池 SOC"},
+      "bat_temp": {"name": "电池温度"},
+      "dev_temp": {"name": "设备温度"},
+      "ac_power": {"name": "交流有功功率"},
+      "bat_power": {"name": "电池功率"},
+      "pv_power": {"name": "光伏功率"},
+      "grid_pv_power": {"name": "并网侧光伏功率"},
+      "gen_pv_power": {"name": "发电机侧光伏功率"},
+      "generator_power": {"name": "发电机功率"},
+      "box_power": {"name": "配电箱功率"},
+      "reactive_power": {"name": "无功功率"},
+      "apparent_power": {"name": "视在功率"},
+      "power_factor": {"name": "功率因数"},
+      "grid_frequency": {"name": "电网频率"},
+      "soh": {"name": "电池健康度"},
+      "pack_count": {"name": "电池包数量"},
+      "cell_v_max": {"name": "最高单体电压"},
+      "cell_v_min": {"name": "最低单体电压"},
+      "cell_t_max": {"name": "最高单体温度"},
+      "cell_t_min": {"name": "最低单体温度"},
+      "controller_mode": {"name": "控制器模式"},
+      "pcs_status": {
+        "name": "PCS 状态",
+        "state": {"normal": "正常", "sleep": "休眠", "fault": "故障"}
+      },
+      "grid_status": {
+        "name": "电网状态",
+        "state": {"on_grid": "并网", "off_grid": "离网"}
+      },
+      "eps": {
+        "name": "EPS 输出",
+        "state": {"off": "关", "on": "开"}
+      },
+      "energy_imp": {"name": "电网购电"},
+      "energy_exp": {"name": "电网馈电"},
+      "energy_gce": {"name": "并网充电"},
+      "energy_oce": {"name": "离网充电"},
+      "energy_gde": {"name": "并网放电"},
+      "energy_ode": {"name": "离网放电"},
+      "energy_gpie": {"name": "并网光伏购电"},
+      "energy_gpex": {"name": "并网光伏馈电"},
+      "energy_opie": {"name": "发电机光伏购电"},
+      "energy_opex": {"name": "发电机光伏馈电"},
+      "energy_gen": {"name": "发电机发电量"},
+      "energy_load": {"name": "备电负载用电"},
+      "system_status": {
+        "name": "当前功率控制源",
+        "state": {
+          "parallel": "并机控制",
+          "modbus": "第三方 Modbus",
+          "init": "初始化",
+          "selfcheck": "自检",
+          "gencheck": "发电机检测",
+          "generator": "发电机运行",
+          "panel": "面板分时策略",
+          "ems": "本地 EMS"
+        }
+      },
+      "init_status": {"name": "初始化状态"},
+      "init_step": {"name": "初始化步骤"},
+      "meter_grid_type": {"name": "电网电表类型"},
+      "meter_pv_type": {"name": "光伏电表类型"},
+      "meter_gen_type": {"name": "发电机电表类型"},
+      "ems_mode": {"name": "EMS 模式"},
+      "ems_set_power": {"name": "EMS 设定功率"},
+      "ems_charge_max": {"name": "EMS 充电限值"},
+      "ems_discharge_max": {"name": "EMS 放电限值"},
+      "parallel_role": {
+        "name": "并机角色",
+        "state": {"single": "单机", "master": "主机", "slave": "从机"}
+      },
+      "parallel_devices": {"name": "并机数量"},
+      "modbus_addr": {"name": "Modbus 地址"},
+      "modbus_method": {"name": "Modbus 方式"},
+      "modbus_baud": {"name": "Modbus 波特率"},
+      "modbus_power": {"name": "Modbus 功率"},
+      "generator_grid_source": {
+        "name": "发电机电源类型",
+        "state": {
+          "detecting": "检测中",
+          "non_generator": "非发电机电源",
+          "generator": "发电机"
+        }
+      },
+      "generator_work_status": {"name": "发电机工作状态"},
+      "panel_index": {"name": "面板策略索引"},
+      "tou_schedule": {"name": "分时策略"},
+      "zero_export_windows": {"name": "防逆流时间窗"},
+      "peak_shaving_windows": {"name": "削峰时间窗"},
+      "panel_schedule": {"name": "面板策略"},
+      "alarm_detail": {"name": "原始告警字"}
+    },
+    "binary_sensor": {
+      "alarm_bat_overtemp": {"name": "电池过温"},
+      "alarm_bat_undertemp": {"name": "电池低温"},
+      "alarm_bat_comm_err": {"name": "电池通信故障"},
+      "alarm_bat_overvolt": {"name": "电池过压"},
+      "alarm_bat_undervolt": {"name": "电池欠压"},
+      "alarm_bat_overcur": {"name": "电池过流"},
+      "alarm_bat_ie": {"name": "电池内部故障"},
+      "alarm_dev_temp": {"name": "设备温度告警"},
+      "alarm_dev_sys_err": {"name": "设备系统故障"},
+      "alarm_bat_shutdown": {"name": "电池关机"},
+      "alarm_grid_anomaly": {"name": "电网异常"},
+      "alarm_offgrid_overcur": {"name": "离网过流"},
+      "alarm_offgrid_shortcir": {"name": "离网短路"},
+      "alarm_bat_cal": {"name": "电池校准"},
+      "meter_grid_online": {"name": "电网电表在线"},
+      "meter_pv_online": {"name": "光伏电表在线"},
+      "meter_gen_online": {"name": "发电机电表在线"},
+      "modbus_rs485": {"name": "Modbus RS485 控制"},
+      "modbus_lan": {"name": "Modbus LAN 控制"},
+      "generator_enabled": {"name": "发电机使能"}
+    },
+    "number": {
+      "dls": {"name": "放电截止 SOC"},
+      "bus": {"name": "备电 SOC"},
+      "cls": {"name": "充电截止 SOC"},
+      "max_soc": {"name": "最大 SOC"},
+      "ze_power": {"name": "防逆流功率"},
+      "ps_power": {"name": "削峰功率"},
+      "grid_current": {"name": "并网限流值"}
+    },
+    "switch": {
+      "zero_export": {"name": "防逆流"},
+      "peak_shaving": {"name": "削峰"},
+      "grid_current_limit": {"name": "并网限流"},
+      "eco": {"name": "节能模式"}
+    },
+    "select": {
+      "work_mode": {
+        "name": "工作模式",
+        "state": {
+          "ai": "AI 模式",
+          "self_consumption": "自发自用",
+          "time_of_use": "分时模式",
+          "backup": "备电模式"
+        }
+      },
+      "ai_offline": {
+        "name": "AI 离线行为",
+        "state": {
+          "self_consumption": "离线后自发自用",
+          "remote_shutdown": "远程关机"
+        }
+      }
+    }
+  }
+}

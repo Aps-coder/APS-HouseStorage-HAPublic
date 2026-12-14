@@ -1,0 +1,196 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to APS HouseStorage",
+        "description": "Enter the LAN address of the APS communication board. HTTP without authentication is used; do not expose it to the internet.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure APS HouseStorage",
+        "description": "Update the board address. The device identity must stay the same.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the board. Check the IP address and port.",
+      "invalid_response": "The endpoint answered, but it does not match the supported local HTTP contract.",
+      "unsupported_device": "The board firmware does not provide /systemstatus. Update to the HA-enabled firmware.",
+      "wrong_device": "The configured address now reports a different device serial number.",
+      "unknown": "Unexpected error while validating the board."
+    },
+    "abort": {
+      "already_configured": "This board is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "APS HouseStorage options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)",
+          "alarmdetail": "Poll raw alarm words",
+          "alarmdetail_interval": "Raw alarm word interval (seconds)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bat_soc": {"name": "Battery SOC"},
+      "bat_temp": {"name": "Battery temperature"},
+      "dev_temp": {"name": "Device temperature"},
+      "ac_power": {"name": "AC power"},
+      "bat_power": {"name": "Battery power"},
+      "pv_power": {"name": "PV power"},
+      "grid_pv_power": {"name": "Grid-side PV power"},
+      "gen_pv_power": {"name": "Generator-side PV power"},
+      "generator_power": {"name": "Generator power"},
+      "box_power": {"name": "Distribution box power"},
+      "reactive_power": {"name": "Reactive power"},
+      "apparent_power": {"name": "Apparent power"},
+      "power_factor": {"name": "Power factor"},
+      "grid_frequency": {"name": "Grid frequency"},
+      "soh": {"name": "Battery SOH"},
+      "pack_count": {"name": "Battery pack count"},
+      "cell_v_max": {"name": "Maximum cell voltage"},
+      "cell_v_min": {"name": "Minimum cell voltage"},
+      "cell_t_max": {"name": "Maximum cell temperature"},
+      "cell_t_min": {"name": "Minimum cell temperature"},
+      "controller_mode": {"name": "Controller mode"},
+      "pcs_status": {
+        "name": "PCS status",
+        "state": {"normal": "Normal", "sleep": "Sleep", "fault": "Fault"}
+      },
+      "grid_status": {
+        "name": "Grid status",
+        "state": {"on_grid": "On grid", "off_grid": "Off grid"}
+      },
+      "eps": {
+        "name": "EPS output",
+        "state": {"off": "Off", "on": "On"}
+      },
+      "energy_imp": {"name": "Grid import"},
+      "energy_exp": {"name": "Grid export"},
+      "energy_gce": {"name": "On-grid charge"},
+      "energy_oce": {"name": "Off-grid charge"},
+      "energy_gde": {"name": "On-grid discharge"},
+      "energy_ode": {"name": "Off-grid discharge"},
+      "energy_gpie": {"name": "Grid PV import"},
+      "energy_gpex": {"name": "Grid PV export"},
+      "energy_opie": {"name": "Generator PV import"},
+      "energy_opex": {"name": "Generator PV export"},
+      "energy_gen": {"name": "Generator energy"},
+      "energy_load": {"name": "Backup load energy"},
+      "system_status": {
+        "name": "Active power control source",
+        "state": {
+          "parallel": "Parallel",
+          "modbus": "Third-party Modbus",
+          "init": "Initializing",
+          "selfcheck": "Self check",
+          "gencheck": "Generator check",
+          "generator": "Generator running",
+          "panel": "Control panel schedule",
+          "ems": "Local EMS"
+        }
+      },
+      "init_status": {"name": "Initialization status"},
+      "init_step": {"name": "Initialization step"},
+      "meter_grid_type": {"name": "Grid meter type"},
+      "meter_pv_type": {"name": "PV meter type"},
+      "meter_gen_type": {"name": "Generator meter type"},
+      "ems_mode": {"name": "EMS mode"},
+      "ems_set_power": {"name": "EMS set power"},
+      "ems_charge_max": {"name": "EMS charge limit"},
+      "ems_discharge_max": {"name": "EMS discharge limit"},
+      "parallel_role": {
+        "name": "Parallel role",
+        "state": {"single": "Single", "master": "Master", "slave": "Slave"}
+      },
+      "parallel_devices": {"name": "Parallel device count"},
+      "modbus_addr": {"name": "Modbus address"},
+      "modbus_method": {"name": "Modbus method"},
+      "modbus_baud": {"name": "Modbus baud rate"},
+      "modbus_power": {"name": "Modbus power"},
+      "generator_grid_source": {
+        "name": "Generator source",
+        "state": {
+          "detecting": "Detecting",
+          "non_generator": "Non-generator source",
+          "generator": "Generator"
+        }
+      },
+      "generator_work_status": {"name": "Generator work status"},
+      "panel_index": {"name": "Panel schedule index"},
+      "tou_schedule": {"name": "Time-of-use schedule"},
+      "zero_export_windows": {"name": "Zero export windows"},
+      "peak_shaving_windows": {"name": "Peak shaving windows"},
+      "panel_schedule": {"name": "Panel schedule"},
+      "alarm_detail": {"name": "Raw alarm words"}
+    },
+    "binary_sensor": {
+      "alarm_bat_overtemp": {"name": "Battery overtemperature"},
+      "alarm_bat_undertemp": {"name": "Battery undertemperature"},
+      "alarm_bat_comm_err": {"name": "Battery communication error"},
+      "alarm_bat_overvolt": {"name": "Battery overvoltage"},
+      "alarm_bat_undervolt": {"name": "Battery undervoltage"},
+      "alarm_bat_overcur": {"name": "Battery overcurrent"},
+      "alarm_bat_ie": {"name": "Battery internal error"},
+      "alarm_dev_temp": {"name": "Device temperature alarm"},
+      "alarm_dev_sys_err": {"name": "Device system error"},
+      "alarm_bat_shutdown": {"name": "Battery shutdown"},
+      "alarm_grid_anomaly": {"name": "Grid anomaly"},
+      "alarm_offgrid_overcur": {"name": "Off-grid overcurrent"},
+      "alarm_offgrid_shortcir": {"name": "Off-grid short circuit"},
+      "alarm_bat_cal": {"name": "Battery calibration"},
+      "meter_grid_online": {"name": "Grid meter online"},
+      "meter_pv_online": {"name": "PV meter online"},
+      "meter_gen_online": {"name": "Generator meter online"},
+      "modbus_rs485": {"name": "Modbus RS485 control"},
+      "modbus_lan": {"name": "Modbus LAN control"},
+      "generator_enabled": {"name": "Generator enabled"}
+    },
+    "number": {
+      "dls": {"name": "Discharge limit SOC"},
+      "bus": {"name": "Backup SOC"},
+      "cls": {"name": "Charge limit SOC"},
+      "max_soc": {"name": "Maximum SOC"},
+      "ze_power": {"name": "Zero export power"},
+      "ps_power": {"name": "Peak shaving power"},
+      "grid_current": {"name": "Grid current limit"}
+    },
+    "switch": {
+      "zero_export": {"name": "Zero export"},
+      "peak_shaving": {"name": "Peak shaving"},
+      "grid_current_limit": {"name": "Grid current limit"},
+      "eco": {"name": "ECO mode"}
+    },
+    "select": {
+      "work_mode": {
+        "name": "Work mode",
+        "state": {
+          "ai": "AI",
+          "self_consumption": "Self consumption",
+          "time_of_use": "Time of use",
+          "backup": "Backup"
+        }
+      },
+      "ai_offline": {
+        "name": "AI offline behavior",
+        "state": {
+          "self_consumption": "Self consumption",
+          "remote_shutdown": "Remote shutdown"
+        }
+      }
+    }
+  }
+}
