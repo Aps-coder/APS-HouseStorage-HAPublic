@@ -1,4 +1,8 @@
-"""Minimal async client for the APS HouseStorage local HTTP contract."""
+"""Minimal async client for the APS HouseStorage local HTTP contract.
+
+Requests are sent as DCM /rpc forwarding frames because DCM currently exposes
+only /rpc for forwarding to the communication board.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,8 @@ from typing import Any
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
 REQUEST_TIMEOUT = ClientTimeout(total=10)
+REQUEST_ATTEMPTS = 3
+RETRY_DELAY = 0.5
 USER_AGENT = "aps-housestorage-ha/0.1.0"
 
 
@@ -35,28 +41,46 @@ def _base_url(host: str, port: int) -> str:
 
 
 class ApsClient:
-    """Client for GET endpoints and POST /mode."""
+    """Client for board endpoints reached through DCM's /rpc frame endpoint."""
 
     def __init__(self, session: ClientSession, host: str, port: int) -> None:
         self._session = session
         self._base = _base_url(host, port)
+        self._request_id = 0
+        self._lock = asyncio.Lock()
 
     async def _request(
         self, method: str, endpoint: str, payload: dict[str, Any] | None = None
     ) -> Any:
-        url = f"{self._base}/{endpoint}"
-        try:
-            async with self._session.request(
-                method,
-                url,
-                json=payload,
-                headers={"User-Agent": USER_AGENT},
-                timeout=REQUEST_TIMEOUT,
-            ) as response:
-                text = await response.text()
-                status = response.status
-        except (ClientError, asyncio.TimeoutError) as err:
-            raise ApsConnectionError(str(err)) from err
+        self._request_id += 1
+        frame: dict[str, Any] = {
+            "id": str(self._request_id),
+            "type": "property",
+            "identifier": endpoint,
+            "method": "set" if method == "POST" else "get",
+            "sendType": 8,
+            "data": payload if payload is not None else {},
+        }
+        url = f"{self._base}/rpc"
+        # DCM serves one /rpc connection at a time and can reset a stale
+        # keep-alive socket; serialize requests and retry transport failures.
+        async with self._lock:
+            for attempt in range(REQUEST_ATTEMPTS):
+                try:
+                    async with self._session.request(
+                        "POST",
+                        url,
+                        json=frame,
+                        headers={"User-Agent": USER_AGENT},
+                        timeout=REQUEST_TIMEOUT,
+                    ) as response:
+                        text = await response.text()
+                        status = response.status
+                    break
+                except (ClientError, asyncio.TimeoutError) as err:
+                    if attempt == REQUEST_ATTEMPTS - 1:
+                        raise ApsConnectionError(str(err)) from err
+                    await asyncio.sleep(RETRY_DELAY)
 
         try:
             body = json.loads(text)
@@ -128,23 +152,14 @@ class ApsClient:
         return devices
 
     async def async_get_snapshot(self, include_alarmdetail: bool) -> dict[str, Any]:
-        requests = [
-            self.async_get_alarms(),
-            self.async_get_monitor(),
-            self.async_get_energies(),
-            self.async_get_mode(),
-            self.async_get_systemstatus(),
-        ]
-        if include_alarmdetail:
-            requests.append(self.async_get_alarmdetail())
-        results = await asyncio.gather(*requests)
-        snapshot = {
-            "alarms": results[0],
-            "monitor": results[1],
-            "energies": results[2],
-            "mode": results[3],
-            "systemstatus": results[4],
+        # DCM resets concurrent /rpc connections; keep requests sequential.
+        snapshot: dict[str, Any] = {
+            "alarms": await self.async_get_alarms(),
+            "monitor": await self.async_get_monitor(),
+            "energies": await self.async_get_energies(),
+            "mode": await self.async_get_mode(),
+            "systemstatus": await self.async_get_systemstatus(),
         }
         if include_alarmdetail:
-            snapshot["alarmdetail"] = results[5]
+            snapshot["alarmdetail"] = await self.async_get_alarmdetail()
         return snapshot

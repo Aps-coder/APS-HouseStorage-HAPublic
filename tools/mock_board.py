@@ -115,6 +115,7 @@ def _monitor(phases: int, model: str, mode: dict[str, Any]) -> dict[str, Any]:
     pf = round(p_sum / s_sum, 2) if s_sum > 0.5 else 0.0
     labels = ["A", "B", "C"][:phases]
     zeros = [0.0] * phases
+    load_p = [1012.0, 991.0, 1038.0][:phases]
     return {
         "bat_soc": 55.0,
         "bat_temp": 28.0,
@@ -141,14 +142,10 @@ def _monitor(phases: int, model: str, mode: dict[str, Any]) -> dict[str, Any]:
             "soh": 98,
             "cycles": None,
             "pack_count": 2,
-            "cell_v_max": 3.352,
-            "cell_v_min": 3.301,
-            "cell_t_max": 29.5,
-            "cell_t_min": 27.0,
         },
         "total": {
-            "bat_power": 500.0,
             "ac_power": p_sum,
+            "load_power": round(sum(load_p), 2),
             "pv_power": 2100.0,
             "grid_pv_power": 1500.0,
             "gen_pv_power": 600.0,
@@ -187,6 +184,11 @@ def _monitor(phases: int, model: str, mode: dict[str, Any]) -> dict[str, Any]:
             },
             "generator": {"v": zeros, "i": zeros, "p": zeros},
             "box": {"v": zeros, "i": zeros, "p": zeros},
+            "load": {
+                "v": [230.5, 230.6, 230.8][:phases],
+                "i": [4.4, 4.3, 4.5][:phases],
+                "p": load_p,
+            },
         },
     }
 
@@ -195,10 +197,8 @@ def _energies(phases: int) -> dict[str, Any]:
     base = {
         "IMP": 1234.567,
         "EXP": 234.5,
-        "GCE": 345.6,
-        "OCE": 12.3,
-        "GDE": 456.7,
-        "ODE": 23.4,
+        "Charge": 357.9,
+        "Discharge": 480.1,
         "GPIE": 111.1,
         "GPEX": 222.2,
         "OPIE": 33.3,
@@ -209,10 +209,8 @@ def _energies(phases: int) -> dict[str, Any]:
     phases_block = {
         "imp": [100.1, 200.2, 300.3][:phases],
         "exp": [10.0, 20.0, 30.0][:phases],
-        "gce": [30.0, 30.0, 30.0][:phases],
-        "oce": [4.1, 4.1, 4.1][:phases],
-        "gde": [40.0, 40.0, 40.0][:phases],
-        "ode": [7.8, 7.8, 7.8][:phases],
+        "charge": [34.1, 34.1, 34.1][:phases],
+        "discharge": [47.8, 47.8, 47.8][:phases],
         "gpie": [9.0, 9.0, 9.0][:phases],
         "gpex": [18.0, 18.0, 18.0][:phases],
         "opie": [1.0, 1.0, 1.0][:phases],
@@ -224,10 +222,8 @@ def _energies(phases: int) -> dict[str, Any]:
         "phase_count": phases,
         "IMP": base["IMP"],
         "EXP": base["EXP"],
-        "GCE": base["GCE"],
-        "OCE": base["OCE"],
-        "GDE": base["GDE"],
-        "ODE": base["ODE"],
+        "Charge": base["Charge"],
+        "Discharge": base["Discharge"],
         "total": base,
         "phases": phases_block,
     }
@@ -329,22 +325,41 @@ def _apply_mode(mode: dict[str, Any], body: dict[str, Any]) -> str | None:
                     return "TMI group must be an object"
                 if _as_int(group.get("E")) not in (0, 1):
                     return "TMI.E must be 0/1"
-                if not isinstance(group.get("W"), list) or len(group["W"]) > 7:
+                week = group.get("W")
+                if not isinstance(week, list) or len(week) > 7:
                     return "TMI.W must be a week array"
-                if not isinstance(group.get("TM"), list):
-                    return "TMI.TM must be an array"
-                for slot in group["TM"]:
+                if any(_as_int(day) not in range(1, 8) for day in week):
+                    return "TMI.W entries must be 1..7"
+                slots = group.get("TM")
+                if not isinstance(slots, list) or len(slots) > 24:
+                    return "TMI.TM must be an array of at most 24 slots"
+                for slot in slots:
+                    if not isinstance(slot, dict):
+                        return "TMI slot must be an object"
                     span = slot.get("T")
                     if not isinstance(span, str) or not SPAN.match(span):
                         return "TMI.T must be HHMMHHMM"
-                    if _as_int(slot.get("F")) not in (1, 2, 3):
+                    sh, sm = int(span[:2]), int(span[2:4])
+                    eh, em = int(span[4:6]), int(span[6:8])
+                    if sm > 59 or em > 59 or eh > 24:
+                        return "TMI.T must be HHMMHHMM"
+                    start_min = sh * 60 + sm
+                    end_min = eh * 60 + em
+                    if sh > 23 or not 0 <= start_min < end_min <= 24 * 60:
+                        return "TMI.T start must be earlier than end"
+                    function = _as_int(slot.get("F"))
+                    if function not in (1, 2, 3):
                         return "TMI.F must be 1/2/3"
                     fi = slot.get("FI")
                     if not isinstance(fi, dict):
                         return "TMI.FI must be an object"
-                    power = _as_int(fi.get("P"))
-                    if power is None or abs(power) > 6000:
-                        return "TMI power must be within +/-6000 W"
+                    if function in (1, 2):
+                        power = _as_int(fi.get("P"))
+                        if power is None or abs(power) > 6000:
+                            return "TMI power must be within +/-6000 W"
+                        flag = fi.get("GC" if function == 1 else "GD")
+                        if _as_int(flag) not in (0, 1):
+                            return "TMI grid flag must be 0/1"
             mode["energyStrategy"]["TMI"] = tmi
         for key, low, high in (
             ("DLS", 0, 100),
@@ -444,12 +459,19 @@ class State:
         self.mode = _default_mode()
         self.lock = threading.Lock()
 
-    def envelope(self, identifier: str, data: Any | None, code: int = 200) -> dict[str, Any]:
+    def envelope(
+        self,
+        identifier: str,
+        data: Any | None,
+        code: int = 200,
+        request: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        request = request or {}
         body: dict[str, Any] = {
-            "id": "mock",
-            "type": "property",
+            "id": request.get("id", "mock"),
+            "type": request.get("type", "property"),
             "identifier": identifier,
-            "sendType": 8,
+            "sendType": request.get("sendType", 8),
             "code": code,
             "msg": "ok" if code == 200 else "error",
         }
@@ -476,6 +498,80 @@ class Handler(BaseHTTPRequestHandler):
     def _identifier(self) -> str:
         return self.path.lstrip("/").split("?", 1)[0]
 
+    def _read_data(self, endpoint: str) -> Any | None:
+        state = self.state
+        with state.lock:
+            return {
+                "devices": state.devices,
+                "alarms": state.alarms,
+                "alarmdetail": _alarmdetail(state.model),
+                "monitor": _monitor(state.phases, state.model, state.mode),
+                "energies": _energies(state.phases),
+                "mode": json.loads(json.dumps(state.mode)),
+                "systemstatus": _systemstatus(state.mode),
+            }.get(endpoint)
+
+    def _handle_rpc(self, frame: Any) -> None:
+        state = self.state
+        if not isinstance(frame, dict):
+            self._send(200, state.envelope("rpc", None, 400))
+            return
+        raw_identifier = frame.get("path") or frame.get("identifier")
+        if not isinstance(raw_identifier, str) or not raw_identifier:
+            self._send(200, state.envelope("rpc", None, 400, frame))
+            return
+        endpoint = raw_identifier.lstrip("/").split("?", 1)[0]
+        method = frame.get("method")
+        if method == "get":
+            data = self._read_data(endpoint)
+            if data is None:
+                self._send(200, state.envelope(endpoint, None, 404, frame))
+            else:
+                self._send(200, state.envelope(endpoint, data, 200, frame))
+            return
+        if method == "set":
+            if endpoint != "mode":
+                code = 405 if endpoint in {
+                    "devices",
+                    "alarms",
+                    "alarmdetail",
+                    "monitor",
+                    "energies",
+                    "systemstatus",
+                } else 404
+                self._send(200, state.envelope(endpoint, None, code, frame))
+                return
+            body = frame.get("data")
+            if isinstance(body, str):
+                try:
+                    body = json.loads(body)
+                except ValueError:
+                    body = None
+            if not isinstance(body, dict):
+                self._send(200, state.envelope(endpoint, None, 400, frame))
+                return
+            with state.lock:
+                if state.busy:
+                    self._send(200, state.envelope(endpoint, None, 409, frame))
+                    return
+                if state.fail_write:
+                    self._send(200, state.envelope(endpoint, None, 503, frame))
+                    return
+                error = _apply_mode(state.mode, body)
+                if error is not None:
+                    self._send(
+                        200, state.envelope(endpoint, {"error": error}, 400, frame)
+                    )
+                    return
+                self._send(
+                    200,
+                    state.envelope(
+                        endpoint, json.loads(json.dumps(state.mode)), 200, frame
+                    ),
+                )
+            return
+        self._send(200, state.envelope(endpoint, None, 405, frame))
+
     def do_GET(self) -> None:  # noqa: N802
         state = self.state
         endpoint = self._identifier()
@@ -485,16 +581,7 @@ class Handler(BaseHTTPRequestHandler):
                 {"mode": state.mode, "alarms": state.alarms, "model": state.model},
             )
             return
-        with state.lock:
-            data = {
-                "devices": state.devices,
-                "alarms": state.alarms,
-                "alarmdetail": _alarmdetail(state.model),
-                "monitor": _monitor(state.phases, state.model, state.mode),
-                "energies": _energies(state.phases),
-                "mode": json.loads(json.dumps(state.mode)),
-                "systemstatus": _systemstatus(state.mode),
-            }.get(endpoint)
+        data = self._read_data(endpoint)
         if data is None:
             self._send(200, state.envelope(endpoint, None, 404))
             return
@@ -509,6 +596,10 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw) if raw else None
         except ValueError:
             self._send(200, state.envelope(endpoint, None, 400))
+            return
+
+        if endpoint == "rpc":
+            self._handle_rpc(body)
             return
 
         if endpoint != "mode":

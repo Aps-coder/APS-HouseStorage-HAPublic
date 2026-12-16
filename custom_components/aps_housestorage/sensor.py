@@ -14,7 +14,6 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     PERCENTAGE,
-    UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfFrequency,
     UnitOfPower,
@@ -54,6 +53,13 @@ SENSORS: tuple[ApsSensorDescription, ...] = (
         suggested_display_precision=1,
     ),
     ApsSensorDescription(
+        key="cls",
+        translation_key="cls",
+        path=("mode", "energyStrategy", "CLS"),
+        native_unit_of_measurement=PERCENTAGE,
+        icon="mdi:battery-arrow-up",
+    ),
+    ApsSensorDescription(
         key="bat_temp",
         translation_key="bat_temp",
         path=("monitor", "bat_temp"),
@@ -75,15 +81,6 @@ SENSORS: tuple[ApsSensorDescription, ...] = (
         key="ac_power",
         translation_key="ac_power",
         path=("monitor", "total", "ac_power"),
-        native_unit_of_measurement=UnitOfPower.WATT,
-        device_class=SensorDeviceClass.POWER,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=1,
-    ),
-    ApsSensorDescription(
-        key="bat_power",
-        translation_key="bat_power",
-        path=("monitor", "total", "bat_power"),
         native_unit_of_measurement=UnitOfPower.WATT,
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
@@ -129,6 +126,15 @@ SENSORS: tuple[ApsSensorDescription, ...] = (
         key="box_power",
         translation_key="box_power",
         path=("monitor", "total", "box_power"),
+        native_unit_of_measurement=UnitOfPower.WATT,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    ApsSensorDescription(
+        key="load_power",
+        translation_key="load_power",
+        path=("monitor", "total", "load_power"),
         native_unit_of_measurement=UnitOfPower.WATT,
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
@@ -184,42 +190,6 @@ SENSORS: tuple[ApsSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     ApsSensorDescription(
-        key="cell_v_max",
-        translation_key="cell_v_max",
-        path=("monitor", "bms", "cell_v_max"),
-        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        device_class=SensorDeviceClass.VOLTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=3,
-    ),
-    ApsSensorDescription(
-        key="cell_v_min",
-        translation_key="cell_v_min",
-        path=("monitor", "bms", "cell_v_min"),
-        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        device_class=SensorDeviceClass.VOLTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=3,
-    ),
-    ApsSensorDescription(
-        key="cell_t_max",
-        translation_key="cell_t_max",
-        path=("monitor", "bms", "cell_t_max"),
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        device_class=SensorDeviceClass.TEMPERATURE,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=1,
-    ),
-    ApsSensorDescription(
-        key="cell_t_min",
-        translation_key="cell_t_min",
-        path=("monitor", "bms", "cell_t_min"),
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        device_class=SensorDeviceClass.TEMPERATURE,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=1,
-    ),
-    ApsSensorDescription(
         key="controller_mode",
         translation_key="controller_mode",
         path=("monitor", "status", "controller_mode"),
@@ -271,36 +241,18 @@ SENSORS: tuple[ApsSensorDescription, ...] = (
         suggested_display_precision=3,
     ),
     ApsSensorDescription(
-        key="energy_gce",
-        translation_key="energy_gce",
-        path=("energies", "GCE"),
+        key="energy_charge",
+        translation_key="energy_charge",
+        path=("energies", "Charge"),
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=3,
     ),
     ApsSensorDescription(
-        key="energy_oce",
-        translation_key="energy_oce",
-        path=("energies", "OCE"),
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.TOTAL_INCREASING,
-        suggested_display_precision=3,
-    ),
-    ApsSensorDescription(
-        key="energy_gde",
-        translation_key="energy_gde",
-        path=("energies", "GDE"),
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.TOTAL_INCREASING,
-        suggested_display_precision=3,
-    ),
-    ApsSensorDescription(
-        key="energy_ode",
-        translation_key="energy_ode",
-        path=("energies", "ODE"),
+        key="energy_discharge",
+        translation_key="energy_discharge",
+        path=("energies", "Discharge"),
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -630,6 +582,32 @@ class ApsAlarmDetailSensor(ApsEntity, SensorEntity):
         }
 
 
+class ApsLoadPhasesSensor(ApsEntity, SensorEntity):
+    """Per-phase load values exposed as diagnostics attributes."""
+
+    _attr_translation_key = "load_phases"
+    _attr_icon = "mdi:current-ac"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: ApsCoordinator) -> None:
+        super().__init__(coordinator, "load_phases")
+
+    @property
+    def native_value(self) -> int:
+        power = get_value(self.coordinator.data, ("monitor", "phases", "load", "p"))
+        return len(power) if isinstance(power, list) else 0
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        load = get_value(self.coordinator.data, ("monitor", "phases", "load"))
+        attrs = dict(load) if isinstance(load, dict) else {}
+        labels = get_value(
+            self.coordinator.data, ("monitor", "phases", "phase_labels")
+        )
+        attrs["phase_labels"] = labels if isinstance(labels, list) else []
+        return attrs
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -649,6 +627,7 @@ async def async_setup_entry(
                 coordinator, "peak_shaving_windows", "peakShaving", "PSI", "PST"
             ),
             ApsPanelScheduleSensor(coordinator),
+            ApsLoadPhasesSensor(coordinator),
             ApsAlarmDetailSensor(coordinator),
         ]
     )

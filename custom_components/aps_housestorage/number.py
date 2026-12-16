@@ -57,28 +57,6 @@ NUMBERS: tuple[ApsNumberDescription, ...] = (
         icon="mdi:battery-lock",
     ),
     ApsNumberDescription(
-        key="cls",
-        translation_key="cls",
-        path=("mode", "energyStrategy", "CLS"),
-        native_min_value=0,
-        native_max_value=100,
-        native_step=1,
-        native_unit_of_measurement=PERCENTAGE,
-        mode=NumberMode.BOX,
-        icon="mdi:battery-arrow-up",
-    ),
-    ApsNumberDescription(
-        key="max_soc",
-        translation_key="max_soc",
-        path=("mode", "energyStrategy", "maxSOC"),
-        native_min_value=0,
-        native_max_value=100,
-        native_step=1,
-        native_unit_of_measurement=PERCENTAGE,
-        mode=NumberMode.BOX,
-        icon="mdi:battery-charging-100",
-    ),
-    ApsNumberDescription(
         key="ze_power",
         translation_key="ze_power",
         path=("mode", "zeroExport", "ZEI", "P"),
@@ -144,10 +122,6 @@ class ApsNumber(ApsEntity, NumberEntity):
             return {"energyStrategy": {"DLS": str(value)}}
         if key == "bus":
             return {"energyStrategy": {"BUS": str(value)}}
-        if key == "cls":
-            return {"energyStrategy": {"CLS": str(value)}}
-        if key == "max_soc":
-            return {"energyStrategy": {"maxSOC": str(value)}}
         if key == "ze_power":
             return {"zeroExport": {"ZEI": {"P": str(value)}}}
         if key == "ps_power":
