@@ -3,6 +3,7 @@
   "name": "APS HouseStorage",
   "codeowners": ["@Aps-coder"],
   "config_flow": true,
+  "dependencies": ["http"],
   "documentation": "https://github.com/Aps-coder/APS-HouseStorage-HAPublic",
   "integration_type": "hub",
   "iot_class": "local_polling",

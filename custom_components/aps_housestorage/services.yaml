@@ -1,0 +1,11 @@
+set_tou_schedule:
+  fields:
+    entry_id:
+      required: false
+      example: "1a2b3c4d5e6f"
+      selector:
+        text:
+    groups:
+      required: true
+      selector:
+        object:
