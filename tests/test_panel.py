@@ -64,6 +64,10 @@ async def test_panel_info_groups_entities_and_grid_current_pair(hass, mock_serve
     assert entry["device"]["name"] == "APS ELT-15-380"
     assert entry["device"]["manufacturer"] == "APsystems"
     assert entry["device"]["serial_number"] == DEV_ID
+    assert entry["limits"] == {
+        "max_charge_power": 15000.0,
+        "max_discharge_power": 15000.0,
+    }
 
     entities = entry["entities"]
     assert entities["switch"]["grid_current_limit"] == _entity_id(

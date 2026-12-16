@@ -1,13 +1,17 @@
 {
   "domain": "aps_housestorage",
   "name": "APS HouseStorage",
-  "codeowners": ["@Aps-coder"],
+  "codeowners": [
+    "@Aps-coder"
+  ],
   "config_flow": true,
-  "dependencies": ["http"],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/Aps-coder/APS-HouseStorage-HAPublic",
   "integration_type": "hub",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Aps-coder/APS-HouseStorage-HAPublic/issues",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

@@ -104,6 +104,32 @@ def test_build_tmi_accepts_empty_schedule():
     assert build_tmi([]) == []
 
 
+def test_build_tmi_honors_reported_power_limits():
+    def group(power: int) -> list[dict]:
+        mode = "discharge" if power < 0 else "charge"
+        return [
+            {
+                "enabled": True,
+                "weekdays": [1],
+                "slots": [
+                    {
+                        "start": "08:00",
+                        "end": "12:00",
+                        "mode": mode,
+                        "power": power,
+                    }
+                ],
+            }
+        ]
+
+    assert build_tmi(group(3680), max_charge_power=3680, max_discharge_power=3680)
+    assert build_tmi(group(-3680), max_charge_power=3680, max_discharge_power=3680)
+    with pytest.raises(TouValidationError):
+        build_tmi(group(3681), max_charge_power=3680, max_discharge_power=3680)
+    with pytest.raises(TouValidationError):
+        build_tmi(group(-3681), max_charge_power=3680, max_discharge_power=3680)
+
+
 @pytest.mark.parametrize(
     "groups",
     [
@@ -273,3 +299,33 @@ async def test_set_tou_schedule_busy_maps_to_error(hass, mock_server):
         )
 
     assert (await _mock_state(hass, mock_server))["mode"]["energyStrategy"]["TMI"] == before
+
+
+@pytest.mark.parametrize("mock_server", [{"model": "ELT"}], indirect=True)
+async def test_set_tou_schedule_uses_device_power_limits(hass, mock_server):
+    entry = await _setup(hass, mock_server)
+    max_power = entry.runtime_data.devices["max_charge_power"]
+    assert max_power == 15000
+
+    def groups(power: int) -> list[dict]:
+        return [
+            {
+                "enabled": True,
+                "weekdays": [1],
+                "slots": [
+                    {
+                        "start": "08:00",
+                        "end": "12:00",
+                        "mode": "charge",
+                        "power": power,
+                    }
+                ],
+            }
+        ]
+
+    with pytest.raises(HomeAssistantError):
+        await _set_tou(hass, groups(max_power + 1))
+
+    await _set_tou(hass, groups(max_power))
+    state = await _mock_state(hass, mock_server)
+    assert state["mode"]["energyStrategy"]["TMI"][0]["TM"][0]["FI"]["P"] == "15000"

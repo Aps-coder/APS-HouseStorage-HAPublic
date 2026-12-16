@@ -54,7 +54,7 @@
         },
         "groups": {
           "name": "Groups",
-          "description": "Time-of-use groups: enabled, weekdays (1=Monday..7=Sunday), slots (start/end HH:MM, mode charge/discharge/self_use, power -6000..6000 W, grid_charge or grid_discharge)."
+          "description": "Time-of-use groups: enabled, weekdays (1=Monday..7=Sunday), slots (start/end HH:MM, mode charge/discharge/self_use, power within the device's rated charge/discharge power reported by /devices, grid_charge or grid_discharge)."
         }
       }
     }

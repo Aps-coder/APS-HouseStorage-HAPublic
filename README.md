@@ -69,7 +69,7 @@
 
 写入约束：
 
-- 充电/放电功率上限 ±6000 W；并网电流限制 1–200 A
+- 充电/放电功率上限取 `/devices` 上报的 `max_charge_power` / `max_discharge_power`（缺省 ±6000 W）；并网电流限制 1–200 A
 - 放电截止 SOC（DLS）不得高于备电 SOC（BUS），反之亦然
 - 使能并网电流限制前，电流值必须 ≥ 1 A
 - 板端忙返回 409、配置持久化失败返回 503，HA 会提示重试且不改变缓存状态
@@ -102,7 +102,7 @@ data:
         - start: "00:00"
           end: "08:00"
           mode: charge            # charge | discharge | self_use
-          power: 3000             # -6000..6000 W，按原值下发
+          power: 3000             # 不超过设备额定功率，按原值下发
           grid_charge: true       # 充电时段：是否允许电网取电
         - start: "08:00"
           end: "11:00"

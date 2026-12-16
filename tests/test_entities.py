@@ -82,6 +82,12 @@ async def test_sensor_states(hass, mock_server):
     assert state.attributes["p"] == [1012.0, 991.0, 1038.0]
     assert state.attributes["phase_labels"] == ["A", "B", "C"]
 
+    state = hass.states.get(_entity_id(hass, "number", "ze_power"))
+    assert state.attributes["max"] == 15000.0
+    state = hass.states.get(_entity_id(hass, "number", "ps_power"))
+    assert state.attributes["min"] == -15000.0
+    assert state.attributes["max"] == 15000.0
+
 
 @pytest.mark.parametrize("mock_server", [{"model": "ELS"}], indirect=True)
 async def test_binary_and_select_states(hass, mock_server):

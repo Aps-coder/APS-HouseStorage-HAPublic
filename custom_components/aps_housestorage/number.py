@@ -23,7 +23,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import MAX_GRID_CURRENT, MAX_SET_POWER
 from .coordinator import ApsCoordinator
-from .entity import ApsEntity, get_value
+from .entity import ApsEntity, get_value, power_limits
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -105,6 +105,11 @@ class ApsNumber(ApsEntity, NumberEntity):
     ) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        if description.key in ("ze_power", "ps_power"):
+            max_charge, max_discharge = power_limits(coordinator.devices)
+            self._attr_native_max_value = max_charge
+            if description.key == "ps_power":
+                self._attr_native_min_value = -max_discharge
 
     @property
     def native_value(self) -> float | None:

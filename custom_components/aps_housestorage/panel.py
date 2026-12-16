@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
+from .entity import power_limits
 
 PANEL_URL_PATH = DOMAIN
 PANEL_STATIC_URL = f"/{DOMAIN}_static"
@@ -260,12 +261,17 @@ def build_panel_info(hass: HomeAssistant) -> dict[str, Any]:
             continue
         devices = runtime_data.devices or {}
         dev_id = str(devices.get("dev_id", "unknown"))
+        max_charge, max_discharge = power_limits(devices)
         entries.append(
             {
                 "entry_id": entry.entry_id,
                 "title": entry.title,
                 "device": _device_payload(devices),
                 "entities": _entry_entities(hass, entry, dev_id),
+                "limits": {
+                    "max_charge_power": max_charge,
+                    "max_discharge_power": max_discharge,
+                },
             }
         )
     return {"layout": PANEL_LAYOUT, "entries": entries}

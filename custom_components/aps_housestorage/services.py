@@ -13,7 +13,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN
 from .coordinator import ApsCoordinator
-from .entity import async_write_mode
+from .entity import async_write_mode, power_limits
 from .tou import TouValidationError, build_tmi
 
 SERVICE_SET_TOU = "set_tou_schedule"
@@ -53,12 +53,17 @@ def _resolve_coordinator(hass: HomeAssistant, entry_id: str | None) -> ApsCoordi
 
 async def _async_set_tou_schedule(hass: HomeAssistant, call: ServiceCall) -> None:
     groups: Any = call.data[ATTR_GROUPS]
+    coordinator = _resolve_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+    max_charge, max_discharge = power_limits(coordinator.devices)
     try:
-        tmi = build_tmi(groups)
+        tmi = build_tmi(
+            groups,
+            max_charge_power=max_charge,
+            max_discharge_power=max_discharge,
+        )
     except TouValidationError as err:
         raise ServiceValidationError(str(err)) from err
 
-    coordinator = _resolve_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
     await async_write_mode(coordinator, {"energyStrategy": {"TMI": tmi}})
 
 

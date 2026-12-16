@@ -1265,8 +1265,17 @@ class ApsHouseStoragePanel extends HTMLElement {
     </div>`;
   }
 
+  _touLimits() {
+    const entry = this._entry();
+    const limits = (entry && entry.limits) || {};
+    const maxCharge = Number(limits.max_charge_power) > 0 ? Number(limits.max_charge_power) : 6000;
+    const maxDischarge = Number(limits.max_discharge_power) > 0 ? Number(limits.max_discharge_power) : 6000;
+    return { min: -maxDischarge, max: maxCharge };
+  }
+
   _renderTouSlot(slot, gi, si, disabled) {
     const t = this._t().tou;
+    const limits = this._touLimits();
     const modeOptions = ["charge", "discharge", "self_use"]
       .map(
         (mode) =>
@@ -1276,7 +1285,7 @@ class ApsHouseStoragePanel extends HTMLElement {
     const powerField =
       slot.mode === "self_use"
         ? ""
-        : `<label class="tou-inline"><span>${escapeHtml(t.power)} (W)</span><input class="tou-input tou-power" type="number" min="-6000" max="6000" step="1" inputmode="numeric" data-tou-field="slot-power" data-gi="${gi}" data-si="${si}" value="${escapeHtml(slot.power)}"${disabled ? " disabled" : ""} /></label>`;
+        : `<label class="tou-inline"><span>${escapeHtml(t.power)} (W)</span><input class="tou-input tou-power" type="number" min="${limits.min}" max="${limits.max}" step="1" inputmode="numeric" data-tou-field="slot-power" data-gi="${gi}" data-si="${si}" value="${escapeHtml(slot.power)}"${disabled ? " disabled" : ""} /></label>`;
     let flagField = "";
     if (slot.mode === "charge") {
       flagField = `<label class="tou-flag"><input type="checkbox" data-tou-field="slot-grid-charge" data-gi="${gi}" data-si="${si}"${slot.grid_charge ? " checked" : ""}${disabled ? " disabled" : ""} /><span>${escapeHtml(t.gridCharge)}</span></label>`;

@@ -11,7 +11,7 @@ from homeassistant.helpers.network import get_url
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import ApsError
-from .const import DOMAIN
+from .const import DOMAIN, MAX_SET_POWER
 from .coordinator import ApsCoordinator
 
 
@@ -26,6 +26,19 @@ def get_value(data: Any, path: tuple[str, ...]) -> Any:
         if current is None:
             return None
     return current
+
+
+def power_limits(devices: dict[str, Any]) -> tuple[float, float]:
+    """(max charge, max discharge) in W reported by the board."""
+
+    def _limit(key: str) -> float:
+        try:
+            value = float(devices.get(key))
+        except (TypeError, ValueError):
+            return float(MAX_SET_POWER)
+        return value if value > 0 else float(MAX_SET_POWER)
+
+    return _limit("max_charge_power"), _limit("max_discharge_power")
 
 
 def panel_configuration_url(hass: HomeAssistant) -> str | None:

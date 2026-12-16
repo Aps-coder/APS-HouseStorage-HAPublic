@@ -54,7 +54,7 @@
         },
         "groups": {
           "name": "分时组",
-          "description": "分时组列表：enabled、weekdays（1=周一…7=周日）、slots（start/end 为 HH:MM，mode 为 charge/discharge/self_use，power 为 -6000~6000 W，充电用 grid_charge，放电用 grid_discharge）。"
+          "description": "分时组列表：enabled、weekdays（1=周一…7=周日）、slots（start/end 为 HH:MM，mode 为 charge/discharge/self_use，power 不超过 /devices 上报的额定充/放电功率，充电用 grid_charge，放电用 grid_discharge）。"
         }
       }
     }

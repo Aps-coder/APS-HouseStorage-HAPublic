@@ -295,7 +295,7 @@ def _as_int(value: Any) -> int | None:
         return None
 
 
-def _apply_mode(mode: dict[str, Any], body: dict[str, Any]) -> str | None:
+def _apply_mode(mode: dict[str, Any], body: dict[str, Any], rated: int) -> str | None:
     """Apply a partial update. Return an error string when invalid."""
 
     es = body.get("energyStrategy")
@@ -355,8 +355,8 @@ def _apply_mode(mode: dict[str, Any], body: dict[str, Any]) -> str | None:
                         return "TMI.FI must be an object"
                     if function in (1, 2):
                         power = _as_int(fi.get("P"))
-                        if power is None or abs(power) > 6000:
-                            return "TMI power must be within +/-6000 W"
+                        if power is None or abs(power) > rated:
+                            return f"TMI power must be within +/-{rated} W"
                         flag = fi.get("GC" if function == 1 else "GD")
                         if _as_int(flag) not in (0, 1):
                             return "TMI grid flag must be 0/1"
@@ -390,8 +390,8 @@ def _apply_mode(mode: dict[str, Any], body: dict[str, Any]) -> str | None:
                 return "ZEI must be an object"
             if "P" in zei:
                 value = _as_int(zei["P"])
-                if value is None or not 0 <= value <= 6000:
-                    return "ZEI.P must be 0..6000"
+                if value is None or not 0 <= value <= rated:
+                    return f"ZEI.P must be 0..{rated}"
                 mode["zeroExport"]["ZEI"]["P"] = str(value)
             if "ZET" in zei:
                 if not isinstance(zei["ZET"], list) or len(zei["ZET"]) > 24:
@@ -415,8 +415,8 @@ def _apply_mode(mode: dict[str, Any], body: dict[str, Any]) -> str | None:
                 return "PSI must be an object"
             if "P" in psi:
                 value = _as_int(psi["P"])
-                if value is None or not -6000 <= value <= 6000:
-                    return "PSI.P must be within +/-6000"
+                if value is None or not -rated <= value <= rated:
+                    return f"PSI.P must be within +/-{rated}"
                 mode["peakShaving"]["PSI"]["P"] = str(value)
             if "PST" in psi:
                 if not isinstance(psi["PST"], list) or len(psi["PST"]) > 24:
@@ -455,6 +455,7 @@ class State:
         self.busy = busy
         self.fail_write = fail_write
         self.devices = _devices(model, phases)
+        self.rated = int(self.devices["max_charge_power"])
         self.alarms = _alarms()
         self.mode = _default_mode()
         self.lock = threading.Lock()
@@ -557,7 +558,7 @@ class Handler(BaseHTTPRequestHandler):
                 if state.fail_write:
                     self._send(200, state.envelope(endpoint, None, 503, frame))
                     return
-                error = _apply_mode(state.mode, body)
+                error = _apply_mode(state.mode, body, state.rated)
                 if error is not None:
                     self._send(
                         200, state.envelope(endpoint, {"error": error}, 400, frame)
@@ -624,7 +625,7 @@ class Handler(BaseHTTPRequestHandler):
             if state.fail_write:
                 self._send(200, state.envelope(endpoint, None, 503))
                 return
-            error = _apply_mode(state.mode, body)
+            error = _apply_mode(state.mode, body, state.rated)
             if error is not None:
                 self._send(200, state.envelope(endpoint, {"error": error}, 400))
                 return

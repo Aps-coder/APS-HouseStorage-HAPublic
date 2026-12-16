@@ -86,7 +86,12 @@ def _normalize_weekdays(value: Any, where: str) -> list[int]:
     return sorted(days)
 
 
-def _normalize_slot(slot: Any, where: str) -> dict[str, Any]:
+def _normalize_slot(
+    slot: Any,
+    where: str,
+    max_charge_power: float,
+    max_discharge_power: float,
+) -> dict[str, Any]:
     if not isinstance(slot, dict):
         raise TouValidationError(f"{where} must be an object")
     _reject_unknown_keys(slot, _SLOT_KEYS, where)
@@ -107,9 +112,10 @@ def _normalize_slot(slot: Any, where: str) -> dict[str, Any]:
     if mode in ("charge", "discharge"):
         raw_power = slot.get("power", 0)
         power = _parse_int(raw_power, f"{where}.power")
-        if not -MAX_TOU_POWER <= power <= MAX_TOU_POWER:
+        if not -max_discharge_power <= power <= max_charge_power:
             raise TouValidationError(
-                f"{where}.power must be between -{MAX_TOU_POWER} and {MAX_TOU_POWER} W"
+                f"{where}.power must be between -{max_discharge_power:g} "
+                f"and {max_charge_power:g} W"
             )
         fi["P"] = str(power)
         flag_key = "grid_charge" if mode == "charge" else "grid_discharge"
@@ -119,7 +125,11 @@ def _normalize_slot(slot: Any, where: str) -> dict[str, Any]:
     return {"T": start_text + end_text, "F": function, "FI": fi}
 
 
-def build_tmi(groups: Any) -> list[dict[str, Any]]:
+def build_tmi(
+    groups: Any,
+    max_charge_power: float = MAX_TOU_POWER,
+    max_discharge_power: float = MAX_TOU_POWER,
+) -> list[dict[str, Any]]:
     """Convert HA-friendly TOU groups into the /mode TMI array.
 
     The board replaces the entire TMI array whenever it is present, so the
@@ -147,7 +157,12 @@ def build_tmi(groups: Any) -> list[dict[str, Any]]:
                 f"{where}.slots supports at most {MAX_TOU_SLOTS} slots"
             )
         slots = [
-            _normalize_slot(slot, f"{where}.slots[{slot_index}]")
+            _normalize_slot(
+                slot,
+                f"{where}.slots[{slot_index}]",
+                max_charge_power,
+                max_discharge_power,
+            )
             for slot_index, slot in enumerate(raw_slots, start=1)
         ]
         tmi.append(
